@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-13
+
+### Added
+
+- README guide for letting the payer choose a gateway at checkout.
+
+### Changed
+
+- Releases are staged on npm through trusted publishing and go live after 2FA approval.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

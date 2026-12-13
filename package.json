@@ -1,6 +1,6 @@
 {
     "name": "paynest",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Typed, safe payment gateway clients with one shared base, plus a NestJS module. Ships Zibal and Zarinpal.",
     "keywords": [
         "gateway",

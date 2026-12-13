@@ -80,6 +80,53 @@ paynest.names; // ['zibal', 'zarinpal']
 
 Names are yours: register two Zibal merchants as `zibalShop` and `zibalDonations` if you need both.
 
+### Letting the payer choose
+
+Offer the gateways whose limits fit the order, store the chosen name with the order, and verify with the same gateway on its callback route:
+
+```ts
+import { toRials, type Money } from 'paynest';
+
+function paymentOptions(amount: Money) {
+    const rials = toRials(amount);
+
+    return paynest.names.filter((name) => {
+        const { minAmount, maxAmount } = paynest.get(name).limits;
+        return rials >= toRials(minAmount) && rials <= toRials(maxAmount);
+    });
+}
+
+async function startPayment(order: Order, choice: string) {
+    const gateway = paynest.resolve(choice); // UnknownGatewayError for a name you don't have
+    const session = await gateway.request({
+        amount: order.amount,
+        callbackUrl: `https://shop.example/payments/${choice}/callback`,
+        description: `Order ${order.id}`,
+        orderId: order.id,
+    });
+
+    await orders.update(order.id, {
+        gateway: choice,
+        reference: session.reference,
+    });
+    return session.paymentUrl;
+}
+
+async function handleCallback(gatewayName: string, query: string) {
+    const gateway = paynest.resolve(gatewayName);
+    const callback = gateway.parseCallback(query);
+    const order = await orders.findByReference(gatewayName, callback.reference);
+    const result = await gateway.verify({
+        reference: callback.reference,
+        amount: order.amount,
+    });
+
+    if (result.status === 'verified') await orders.markPaid(order.id);
+}
+```
+
+Look orders up by gateway and reference together: references are only unique within one gateway. Labels such as «زیبال» belong in your UI, not in the registry.
+
 ## NestJS
 
 ```ts
@@ -326,6 +373,8 @@ For each release, update `version` in `package.json`, `src/version.ts` and `CHAN
 git tag -a v0.1.0 -m "v0.1.0"
 git push origin v0.1.0
 ```
+
+The release workflow re-runs CI, stages the exact tarball CI validated, and creates a GitHub Release with it. Approve the staged version on npmjs.com with 2FA to make it live. A pre-release tag such as `v0.2.0-rc.1` is staged under the `next` dist-tag.
 
 ## License
 
